@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Alfred — Futures Trader</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2230;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --green: #3fb950;
+    --red: #f85149;
+    --blue: #58a6ff;
+    --yellow: #d29922;
+    --accent: #1f6feb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; height: 100vh; overflow: hidden; }
+
+  /* ---- Layout ---- */
+  #app { display: grid; grid-template-rows: 48px 1fr; height: 100vh; }
+  #header { display: flex; align-items: center; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--border); gap: 24px; }
+  #header h1 { font-size: 18px; font-weight: 700; color: var(--blue); letter-spacing: 1px; }
+  #connection-status { font-size: 11px; padding: 2px 8px; border-radius: 12px; }
+  .connected { background: rgba(63,185,80,.15); color: var(--green); }
+  .disconnected { background: rgba(248,81,73,.15); color: var(--red); }
+
+  #body { display: grid; grid-template-columns: 220px 1fr 320px; overflow: hidden; }
+
+  /* ---- Symbol List ---- */
+  #symbol-list { border-right: 1px solid var(--border); overflow-y: auto; }
+  .symbol-item { padding: 10px 14px; cursor: pointer; border-bottom: 1px solid var(--border); transition: background .15s; }
+  .symbol-item:hover { background: var(--surface2); }
+  .symbol-item.active { background: rgba(31,111,235,.2); border-left: 3px solid var(--accent); }
+  .symbol-ticker { font-weight: 700; font-size: 14px; }
+  .symbol-name { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .symbol-price { font-size: 14px; font-weight: 600; margin-top: 4px; }
+  .symbol-change { font-size: 11px; margin-top: 2px; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+
+  /* ---- Main area ---- */
+  #main { display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; }
+
+  /* Contract header */
+  #contract-header { padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 32px; }
+  #contract-name { font-size: 18px; font-weight: 700; }
+  .stat-group { display: flex; flex-direction: column; }
+  .stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .stat-value { font-size: 14px; font-weight: 600; margin-top: 2px; }
+
+  /* Chart */
+  #chart-container { position: relative; overflow: hidden; background: var(--bg); }
+  #price-canvas { width: 100%; height: 100%; display: block; }
+  #chart-overlay { position: absolute; top: 8px; left: 12px; font-size: 11px; color: var(--muted); pointer-events: none; }
+
+  /* Positions / Orders tabs */
+  #bottom-panel { border-top: 1px solid var(--border); background: var(--surface); }
+  .tab-bar { display: flex; border-bottom: 1px solid var(--border); }
+  .tab { padding: 8px 16px; cursor: pointer; font-size: 12px; color: var(--muted); border-bottom: 2px solid transparent; }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  .tab-content { display: none; max-height: 180px; overflow-y: auto; }
+  .tab-content.active { display: block; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 6px 10px; text-align: left; color: var(--muted); font-weight: 500; font-size: 11px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); }
+  td { padding: 6px 10px; border-bottom: 1px solid rgba(48,54,61,.5); }
+  tr:last-child td { border-bottom: none; }
+  .cancel-btn { background: rgba(248,81,73,.15); color: var(--red); border: 1px solid rgba(248,81,73,.3); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+  .cancel-btn:hover { background: rgba(248,81,73,.3); }
+
+  /* ---- Right panel ---- */
+  #right-panel { border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; }
+
+  /* Account */
+  #account-panel { padding: 14px; border-bottom: 1px solid var(--border); }
+  #account-panel h3 { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+  .acct-row { display: flex; justify-content: space-between; padding: 4px 0; }
+  .acct-label { color: var(--muted); }
+  .acct-value { font-weight: 600; }
+
+  /* Order form */
+  #order-form { padding: 14px; flex: 1; }
+  #order-form h3 { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 12px; }
+  .form-row { margin-bottom: 10px; }
+  .form-label { display: block; color: var(--muted); font-size: 11px; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .4px; }
+  .side-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .side-btn { padding: 8px; text-align: center; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 13px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); transition: all .15s; }
+  .side-btn.buy.active { background: rgba(63,185,80,.2); color: var(--green); border-color: var(--green); }
+  .side-btn.sell.active { background: rgba(248,81,73,.2); color: var(--red); border-color: var(--red); }
+  .type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .type-btn { padding: 6px; text-align: center; border-radius: 6px; cursor: pointer; font-size: 12px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); }
+  .type-btn.active { background: rgba(88,166,255,.15); color: var(--blue); border-color: var(--blue); }
+  input[type=number], input[type=text] {
+    width: 100%; padding: 8px 10px; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); font-size: 13px; outline: none;
+  }
+  input[type=number]:focus, input[type=text]:focus { border-color: var(--accent); }
+  #limit-price-row { display: none; }
+  #submit-order {
+    width: 100%; padding: 10px; border: none; border-radius: 6px; font-size: 14px;
+    font-weight: 700; cursor: pointer; margin-top: 8px; transition: all .15s;
+  }
+  #submit-order.buy { background: var(--green); color: #000; }
+  #submit-order.sell { background: var(--red); color: #fff; }
+  #submit-order:hover { opacity: .85; }
+  #order-feedback { margin-top: 8px; padding: 8px; border-radius: 6px; font-size: 12px; display: none; }
+  #order-feedback.success { background: rgba(63,185,80,.15); color: var(--green); border: 1px solid rgba(63,185,80,.3); }
+  #order-feedback.error { background: rgba(248,81,73,.15); color: var(--red); border: 1px solid rgba(248,81,73,.3); }
+
+  /* Contract info */
+  #contract-info { padding: 14px; border-top: 1px solid var(--border); font-size: 12px; }
+  #contract-info h3 { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+  .info-row { display: flex; justify-content: space-between; padding: 3px 0; }
+  .info-label { color: var(--muted); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="header">
+    <h1>ALFRED</h1>
+    <span id="connection-status" class="disconnected">CONNECTING...</span>
+    <div style="margin-left:auto; display:flex; gap:20px; align-items:center;">
+      <div class="stat-group">
+        <span class="stat-label">Equity</span>
+        <span class="stat-value" id="h-equity">$100,000.00</span>
+      </div>
+      <div class="stat-group">
+        <span class="stat-label">Unrealized P&L</span>
+        <span class="stat-value" id="h-upnl">$0.00</span>
+      </div>
+      <div class="stat-group">
+        <span class="stat-label">Realized P&L</span>
+        <span class="stat-value" id="h-rpnl">$0.00</span>
+      </div>
+      <div class="stat-group">
+        <span class="stat-label">Available Margin</span>
+        <span class="stat-value" id="h-margin">$100,000.00</span>
+      </div>
+    </div>
+  </header>
+
+  <div id="body">
+    <!-- Symbol list -->
+    <div id="symbol-list"></div>
+
+    <!-- Main -->
+    <div id="main">
+      <div id="contract-header">
+        <span id="contract-name">Select a contract</span>
+        <div class="stat-group"><span class="stat-label">Last</span><span class="stat-value" id="ch-last">—</span></div>
+        <div class="stat-group"><span class="stat-label">Bid</span><span class="stat-value" id="ch-bid">—</span></div>
+        <div class="stat-group"><span class="stat-label">Ask</span><span class="stat-value" id="ch-ask">—</span></div>
+        <div class="stat-group"><span class="stat-label">Change</span><span class="stat-value" id="ch-change">—</span></div>
+        <div class="stat-group"><span class="stat-label">Volume</span><span class="stat-value" id="ch-vol">—</span></div>
+        <div class="stat-group"><span class="stat-label">Open Interest</span><span class="stat-value" id="ch-oi">—</span></div>
+      </div>
+      <div id="chart-container">
+        <canvas id="price-canvas"></canvas>
+        <div id="chart-overlay">PRICE CHART (live)</div>
+      </div>
+      <div id="bottom-panel">
+        <div class="tab-bar">
+          <div class="tab active" data-tab="positions">Positions</div>
+          <div class="tab" data-tab="pending">Pending Orders</div>
+          <div class="tab" data-tab="history">Order History</div>
+        </div>
+        <div id="positions-tab" class="tab-content active">
+          <table>
+            <thead><tr><th>Symbol</th><th>Qty</th><th>Avg Entry</th><th>Current</th><th>Unrealized P&L</th><th>Realized P&L</th><th>Margin</th><th>Action</th></tr></thead>
+            <tbody id="positions-body"></tbody>
+          </table>
+        </div>
+        <div id="pending-tab" class="tab-content">
+          <table>
+            <thead><tr><th>ID</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Limit</th><th>Time</th><th>Action</th></tr></thead>
+          <tbody id="pending-body"></tbody>
+          </table>
+        </div>
+        <div id="history-tab" class="tab-content">
+          <table>
+            <thead><tr><th>ID</th><th>Symbol</th><th>Side</th><th>Type</th><th>Qty</th><th>Fill Price</th><th>P&L</th><th>Status</th><th>Time</th></tr></thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right panel -->
+    <div id="right-panel">
+      <div id="account-panel">
+        <h3>Account</h3>
+        <div class="acct-row"><span class="acct-label">Cash</span><span class="acct-value" id="a-cash">$100,000.00</span></div>
+        <div class="acct-row"><span class="acct-label">Equity</span><span class="acct-value" id="a-equity">$100,000.00</span></div>
+        <div class="acct-row"><span class="acct-label">Margin Used</span><span class="acct-value" id="a-margin-used">$0.00</span></div>
+        <div class="acct-row"><span class="acct-label">Available Margin</span><span class="acct-value" id="a-avail">$100,000.00</span></div>
+        <div class="acct-row"><span class="acct-label">Unrealized P&L</span><span class="acct-value" id="a-upnl">$0.00</span></div>
+        <div class="acct-row"><span class="acct-label">Realized P&L</span><span class="acct-value" id="a-rpnl">$0.00</span></div>
+      </div>
+      <div id="order-form">
+        <h3>Place Order — <span id="form-symbol">—</span></h3>
+        <div class="form-row">
+          <div class="side-toggle">
+            <div class="side-btn buy active" id="side-buy">BUY / LONG</div>
+            <div class="side-btn sell" id="side-sell">SELL / SHORT</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="type-toggle">
+            <div class="type-btn active" id="type-market">Market</div>
+            <div class="type-btn" id="type-limit">Limit</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Quantity (contracts)</label>
+          <input type="number" id="qty-input" value="1" min="0.01" step="1"/>
+        </div>
+        <div class="form-row" id="limit-price-row">
+          <label class="form-label">Limit Price</label>
+          <input type="number" id="limit-input" step="any" placeholder="0.00"/>
+        </div>
+        <div class="form-row" id="margin-estimate-row">
+          <label class="form-label">Est. Margin Required</label>
+          <span id="margin-estimate" style="font-weight:600;">—</span>
+        </div>
+        <button id="submit-order" class="buy">BUY MARKET</button>
+        <div id="order-feedback"></div>
+      </div>
+      <div id="contract-info">
+        <h3>Contract Details</h3>
+        <div class="info-row"><span class="info-label">Contract Size</span><span id="ci-size">—</span></div>
+        <div class="info-row"><span class="info-label">Tick Size</span><span id="ci-tick">—</span></div>
+        <div class="info-row"><span class="info-label">Margin Rate</span><span id="ci-margin">—</span></div>
+        <div class="info-row"><span class="info-label">Notional Value</span><span id="ci-notional">—</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// State
+// ============================================================
+const state = {
+  selectedSymbol: null,
+  marketData: {},
+  positions: {},
+  pendingOrders: [],
+  orderHistory: [],
+  account: { cash: 100000, equity: 100000, unrealized_pnl: 0, realized_pnl: 0, margin_used: 0, available_margin: 100000 },
+  side: 'BUY',
+  orderType: 'MARKET',
+  priceHistory: {},    // symbol -> [prices] (last 200)
+};
+
+// ============================================================
+// WebSocket
+// ============================================================
+let ws;
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws.onopen = () => setConnectionStatus(true);
+  ws.onclose = () => { setConnectionStatus(false); setTimeout(connectWS, 2000); };
+  ws.onerror = () => ws.close();
+  ws.onmessage = e => handleMessage(JSON.parse(e.data));
+}
+
+function handleMessage(msg) {
+  if (msg.data) {
+    for (const [sym, d] of Object.entries(msg.data)) {
+      state.marketData[sym] = d;
+      if (!state.priceHistory[sym]) state.priceHistory[sym] = [];
+      state.priceHistory[sym].push(d.current_price);
+      if (state.priceHistory[sym].length > 300) state.priceHistory[sym].shift();
+    }
+  }
+  if (msg.account) state.account = msg.account;
+  if (msg.positions) state.positions = msg.positions;
+  if (msg.pending_orders) state.pendingOrders = msg.pending_orders;
+  if (msg.order_history) state.orderHistory = msg.order_history;
+
+  renderSymbolList();
+  renderHeader();
+  renderChart();
+  renderBottomPanel();
+  renderAccountPanel();
+  updateMarginEstimate();
+  if (state.selectedSymbol) updateContractHeader();
+}
+
+function setConnectionStatus(ok) {
+  const el = document.getElementById('connection-status');
+  el.textContent = ok ? 'LIVE' : 'DISCONNECTED';
+  el.className = ok ? 'connected' : 'disconnected';
+}
+
+// ============================================================
+// Symbol list
+// ============================================================
+function renderSymbolList() {
+  const el = document.getElementById('symbol-list');
+  if (!state.selectedSymbol && Object.keys(state.marketData).length > 0) {
+    state.selectedSymbol = Object.keys(state.marketData)[0];
+  }
+  const html = Object.values(state.marketData).map(d => {
+    const active = d.symbol === state.selectedSymbol ? 'active' : '';
+    const chgClass = d.price_change >= 0 ? 'pos' : 'neg';
+    const sign = d.price_change >= 0 ? '+' : '';
+    return `<div class="symbol-item ${active}" onclick="selectSymbol('${d.symbol}')">
+      <div class="symbol-ticker">${d.symbol}</div>
+      <div class="symbol-name">${d.name}</div>
+      <div class="symbol-price">${fmt(d.current_price, d.symbol)}</div>
+      <div class="symbol-change ${chgClass}">${sign}${d.price_change.toFixed(2)} (${sign}${d.price_change_pct.toFixed(2)}%)</div>
+    </div>`;
+  }).join('');
+  el.innerHTML = html;
+}
+
+function selectSymbol(sym) {
+  state.selectedSymbol = sym;
+  document.getElementById('form-symbol').textContent = sym;
+  renderSymbolList();
+  updateContractHeader();
+  renderChart();
+  updateContractInfo();
+}
+
+// ============================================================
+// Contract header
+// ============================================================
+function updateContractHeader() {
+  const d = state.marketData[state.selectedSymbol];
+  if (!d) return;
+  const chgClass = d.price_change >= 0 ? 'pos' : 'neg';
+  const sign = d.price_change >= 0 ? '+' : '';
+  document.getElementById('contract-name').textContent = `${d.symbol} — ${d.name}`;
+  setEl('ch-last', fmt(d.current_price, d.symbol));
+  setEl('ch-bid', fmt(d.bid, d.symbol));
+  setEl('ch-ask', fmt(d.ask, d.symbol));
+  document.getElementById('ch-change').textContent = `${sign}${d.price_change.toFixed(2)} (${sign}${d.price_change_pct.toFixed(2)}%)`;
+  document.getElementById('ch-change').className = `stat-value ${chgClass}`;
+  setEl('ch-vol', d.volume.toLocaleString());
+  setEl('ch-oi', d.open_interest.toLocaleString());
+}
+
+function updateContractInfo() {
+  const d = state.marketData[state.selectedSymbol];
+  if (!d) return;
+  setEl('ci-size', `$${d.contract_size.toLocaleString()} / point`);
+  setEl('ci-tick', d.tick_size);
+  setEl('ci-margin', `${(d.margin_rate * 100).toFixed(0)}%`);
+  const notional = d.current_price * d.contract_size;
+  setEl('ci-notional', `$${notional.toLocaleString(undefined, {maximumFractionDigits:0})}`);
+}
+
+// ============================================================
+// Chart
+// ============================================================
+let animFrame;
+function renderChart() {
+  if (!state.selectedSymbol) return;
+  const canvas = document.getElementById('price-canvas');
+  const container = document.getElementById('chart-container');
+  canvas.width = container.clientWidth;
+  canvas.height = container.clientHeight;
+  const ctx = canvas.getContext('2d');
+  const prices = state.priceHistory[state.selectedSymbol] || [];
+  if (prices.length < 2) return;
+
+  const W = canvas.width, H = canvas.height;
+  const pad = { top: 20, right: 60, bottom: 30, left: 0 };
+  const chartW = W - pad.left - pad.right;
+  const chartH = H - pad.top - pad.bottom;
+
+  const min = Math.min(...prices) * 0.9995;
+  const max = Math.max(...prices) * 1.0005;
+  const range = max - min || 1;
+
+  const xStep = chartW / (prices.length - 1);
+  const toY = v => pad.top + chartH - ((v - min) / range) * chartH;
+  const toX = i => pad.left + i * xStep;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid lines
+  ctx.strokeStyle = '#1c2230';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + (chartH / 4) * i;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+    const val = max - (range / 4) * i;
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(val.toFixed(decimals(state.selectedSymbol)), W - pad.right + 4, y + 4);
+  }
+
+  // Gradient fill
+  const last = prices[prices.length - 1];
+  const first = prices[0];
+  const isUp = last >= first;
+  const grad = ctx.createLinearGradient(0, pad.top, 0, H - pad.bottom);
+  grad.addColorStop(0, isUp ? 'rgba(63,185,80,.3)' : 'rgba(248,81,73,.3)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+  ctx.beginPath();
+  ctx.moveTo(toX(0), toY(prices[0]));
+  prices.forEach((p, i) => ctx.lineTo(toX(i), toY(p)));
+  ctx.lineTo(toX(prices.length - 1), H - pad.bottom);
+  ctx.lineTo(toX(0), H - pad.bottom);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  ctx.strokeStyle = isUp ? '#3fb950' : '#f85149';
+  ctx.lineWidth = 1.5;
+  prices.forEach((p, i) => i === 0 ? ctx.moveTo(toX(i), toY(p)) : ctx.lineTo(toX(i), toY(p)));
+  ctx.stroke();
+
+  // Current price line
+  const cy = toY(last);
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.strokeStyle = isUp ? 'rgba(63,185,80,.5)' : 'rgba(248,81,73,.5)';
+  ctx.lineWidth = 1;
+  ctx.moveTo(pad.left, cy); ctx.lineTo(W - pad.right, cy);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Position entry line
+  const pos = state.positions[state.selectedSymbol];
+  if (pos) {
+    const ey = toY(pos.avg_entry_price);
+    ctx.setLineDash([6, 3]);
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(88,166,255,.7)';
+    ctx.lineWidth = 1;
+    ctx.moveTo(pad.left, ey); ctx.lineTo(W - pad.right, ey);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#58a6ff';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`Entry: ${pos.avg_entry_price.toFixed(decimals(state.selectedSymbol))}`, pad.left + 4, ey - 4);
+  }
+}
+
+function decimals(sym) {
+  const d = state.marketData[sym];
+  if (!d) return 2;
+  const t = d.tick_size;
+  if (t < 0.001) return 5;
+  if (t < 0.01) return 4;
+  if (t < 0.1) return 3;
+  if (t < 1) return 2;
+  return 2;
+}
+
+window.addEventListener('resize', () => { renderChart(); });
+
+// ============================================================
+// Bottom panel
+// ============================================================
+function renderBottomPanel() {
+  renderPositions();
+  renderPending();
+  renderHistory();
+}
+
+function renderPositions() {
+  const rows = Object.values(state.positions).map(p => {
+    const pnlClass = p.unrealized_pnl >= 0 ? 'pos' : 'neg';
+    const side = p.quantity > 0 ? 'LONG' : 'SHORT';
+    const closeAction = `closePosition('${p.symbol}', ${p.quantity})`;
+    return `<tr>
+      <td><b>${p.symbol}</b></td>
+      <td>${p.quantity > 0 ? '+' : ''}${p.quantity} (${side})</td>
+      <td>${fmt(p.avg_entry_price, p.symbol)}</td>
+      <td>${fmt(p.current_price, p.symbol)}</td>
+      <td class="${pnlClass}">${fmtMoney(p.unrealized_pnl)}</td>
+      <td class="${p.realized_pnl >= 0 ? 'pos' : 'neg'}">${fmtMoney(p.realized_pnl)}</td>
+      <td>${fmtMoney(p.margin_used)}</td>
+      <td><button class="cancel-btn" onclick="${closeAction}">Close</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="8" style="color:var(--muted);text-align:center;padding:20px">No open positions</td></tr>';
+  document.getElementById('positions-body').innerHTML = rows;
+}
+
+function renderPending() {
+  const rows = state.pendingOrders.map(o => {
+    const sideClass = o.side === 'BUY' ? 'pos' : 'neg';
+    return `<tr>
+      <td>${o.id}</td>
+      <td>${o.symbol}</td>
+      <td class="${sideClass}">${o.side}</td>
+      <td>${o.quantity}</td>
+      <td>${fmt(o.limit_price, o.symbol)}</td>
+      <td>${new Date(o.timestamp * 1000).toLocaleTimeString()}</td>
+      <td><button class="cancel-btn" onclick="cancelOrder('${o.id}')">Cancel</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:20px">No pending orders</td></tr>';
+  document.getElementById('pending-body').innerHTML = rows;
+}
+
+function renderHistory() {
+  const rows = [...state.orderHistory].reverse().slice(0, 50).map(o => {
+    const sideClass = o.side === 'BUY' ? 'pos' : 'neg';
+    const statusColor = o.status === 'FILLED' ? 'pos' : o.status === 'CANCELLED' ? '' : 'neg';
+    const pnlCell = o.pnl !== 0 ? `<td class="${o.pnl >= 0 ? 'pos' : 'neg'}">${fmtMoney(o.pnl)}</td>` : '<td>—</td>';
+    return `<tr>
+      <td>${o.id}</td>
+      <td>${o.symbol}</td>
+      <td class="${sideClass}">${o.side}</td>
+      <td>${o.order_type}</td>
+      <td>${o.quantity}</td>
+      <td>${o.fill_price ? fmt(o.fill_price, o.symbol) : '—'}</td>
+      ${pnlCell}
+      <td class="${statusColor}">${o.status}</td>
+      <td>${new Date(o.timestamp * 1000).toLocaleTimeString()}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="9" style="color:var(--muted);text-align:center;padding:20px">No orders yet</td></tr>';
+  document.getElementById('history-body').innerHTML = rows;
+}
+
+// ============================================================
+// Account panel
+// ============================================================
+function renderHeader() {
+  const a = state.account;
+  setMoney('h-equity', a.equity);
+  setColorMoney('h-upnl', a.unrealized_pnl);
+  setColorMoney('h-rpnl', a.realized_pnl);
+  setEl('h-margin', fmtMoney(a.available_margin));
+}
+
+function renderAccountPanel() {
+  const a = state.account;
+  setEl('a-cash', fmtMoney(a.cash));
+  setEl('a-equity', fmtMoney(a.equity));
+  setEl('a-margin-used', fmtMoney(a.margin_used));
+  setEl('a-avail', fmtMoney(a.available_margin));
+  setColorMoney('a-upnl', a.unrealized_pnl);
+  setColorMoney('a-rpnl', a.realized_pnl);
+}
+
+// ============================================================
+// Order form
+// ============================================================
+document.getElementById('side-buy').onclick = () => {
+  state.side = 'BUY';
+  document.getElementById('side-buy').classList.add('active');
+  document.getElementById('side-sell').classList.remove('active');
+  updateSubmitButton();
+};
+document.getElementById('side-sell').onclick = () => {
+  state.side = 'SELL';
+  document.getElementById('side-sell').classList.add('active');
+  document.getElementById('side-buy').classList.remove('active');
+  updateSubmitButton();
+};
+document.getElementById('type-market').onclick = () => {
+  state.orderType = 'MARKET';
+  document.getElementById('type-market').classList.add('active');
+  document.getElementById('type-limit').classList.remove('active');
+  document.getElementById('limit-price-row').style.display = 'none';
+  updateSubmitButton();
+};
+document.getElementById('type-limit').onclick = () => {
+  state.orderType = 'LIMIT';
+  document.getElementById('type-limit').classList.add('active');
+  document.getElementById('type-market').classList.remove('active');
+  document.getElementById('limit-price-row').style.display = 'block';
+  const d = state.marketData[state.selectedSymbol];
+  if (d) document.getElementById('limit-input').value = d.current_price;
+  updateSubmitButton();
+};
+
+document.getElementById('qty-input').oninput = updateMarginEstimate;
+document.getElementById('limit-input').oninput = updateMarginEstimate;
+
+function updateSubmitButton() {
+  const btn = document.getElementById('submit-order');
+  const t = state.orderType === 'MARKET' ? 'MARKET' : 'LIMIT';
+  btn.textContent = `${state.side} ${t}`;
+  btn.className = state.side === 'BUY' ? 'buy' : 'sell';
+}
+
+function updateMarginEstimate() {
+  const d = state.marketData[state.selectedSymbol];
+  if (!d) return;
+  const qty = parseFloat(document.getElementById('qty-input').value) || 1;
+  const price = state.orderType === 'LIMIT'
+    ? (parseFloat(document.getElementById('limit-input').value) || d.current_price)
+    : d.current_price;
+  const margin = price * d.contract_size * qty * d.margin_rate;
+  document.getElementById('margin-estimate').textContent = fmtMoney(margin);
+  updateContractInfo();
+}
+
+document.getElementById('submit-order').onclick = async () => {
+  if (!state.selectedSymbol) return showFeedback('Select a symbol first', false);
+  const qty = parseFloat(document.getElementById('qty-input').value);
+  if (!qty || qty <= 0) return showFeedback('Invalid quantity', false);
+
+  const body = {
+    symbol: state.selectedSymbol,
+    side: state.side,
+    order_type: state.orderType,
+    quantity: qty,
+  };
+  if (state.orderType === 'LIMIT') {
+    const lp = parseFloat(document.getElementById('limit-input').value);
+    if (!lp || lp <= 0) return showFeedback('Invalid limit price', false);
+    body.limit_price = lp;
+  }
+
+  try {
+    const res = await fetch('/api/order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) return showFeedback(data.detail || 'Order failed', false);
+    const o = data.order;
+    const msg = o.status === 'FILLED'
+      ? `Filled ${o.quantity} ${o.symbol} @ ${o.fill_price}${o.pnl ? ' | P&L: ' + fmtMoney(o.pnl) : ''}`
+      : `Order placed (${o.status})`;
+    showFeedback(msg, true);
+    if (data.account) state.account = data.account;
+    if (data.positions) state.positions = data.positions;
+    renderAccountPanel(); renderHeader(); renderBottomPanel();
+  } catch (e) {
+    showFeedback('Network error', false);
+  }
+};
+
+async function closePosition(symbol, qty) {
+  const side = qty > 0 ? 'SELL' : 'BUY';
+  try {
+    const res = await fetch('/api/order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ symbol, side, order_type: 'MARKET', quantity: Math.abs(qty) }),
+    });
+    const data = await res.json();
+    if (data.account) state.account = data.account;
+    if (data.positions) state.positions = data.positions;
+    renderAccountPanel(); renderHeader(); renderBottomPanel();
+  } catch {}
+}
+
+async function cancelOrder(id) {
+  try {
+    await fetch(`/api/order/${id}`, { method: 'DELETE' });
+  } catch {}
+}
+
+function showFeedback(msg, ok) {
+  const el = document.getElementById('order-feedback');
+  el.textContent = msg;
+  el.className = ok ? 'success' : 'error';
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+// ============================================================
+// Tabs
+// ============================================================
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById(`${t.dataset.tab}-tab`).classList.add('active');
+  };
+});
+
+// ============================================================
+// Helpers
+// ============================================================
+function fmt(val, sym) {
+  if (val == null) return '—';
+  const dec = sym ? decimals(sym) : 2;
+  return val.toLocaleString(undefined, { minimumFractionDigits: dec, maximumFractionDigits: Math.max(dec, 4) });
+}
+
+function fmtMoney(val) {
+  if (val == null) return '—';
+  const sign = val >= 0 ? '' : '-';
+  return `${sign}$${Math.abs(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function setEl(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function setMoney(id, val) { setEl(id, fmtMoney(val)); }
+
+function setColorMoney(id, val) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = fmtMoney(val);
+  el.className = `stat-value ${val >= 0 ? 'pos' : 'neg'}`;
+}
+
+// ============================================================
+// Init
+// ============================================================
+connectWS();
+updateSubmitButton();
+</script>
+</body>
+</html>
