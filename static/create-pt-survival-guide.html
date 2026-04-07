@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create PT Survival Guide</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #2d3748;
+            background-color: #f7fafc;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, #2b6cb0, #4c51bf);
+            color: white;
+            padding: 40px 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.2em;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .nav {
+            background: white;
+            border-radius: 10px;
+            padding: 20px 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .nav h2 {
+            font-size: 1.2em;
+            margin-bottom: 12px;
+            color: #2b6cb0;
+        }
+
+        .nav ul {
+            list-style: none;
+            columns: 2;
+        }
+
+        .nav ul li {
+            margin-bottom: 6px;
+        }
+
+        .nav ul li a {
+            color: #4a5568;
+            text-decoration: none;
+            font-size: 0.95em;
+        }
+
+        .nav ul li a:hover {
+            color: #2b6cb0;
+            text-decoration: underline;
+        }
+
+        section {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        section h2 {
+            font-size: 1.6em;
+            color: #2b6cb0;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        section h3 {
+            font-size: 1.2em;
+            color: #4c51bf;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+
+        p {
+            margin-bottom: 12px;
+        }
+
+        .takeaway {
+            background: linear-gradient(135deg, #ebf8ff, #e9d8fd);
+            border-left: 4px solid #4c51bf;
+            padding: 15px 20px;
+            margin: 18px 0;
+            border-radius: 0 8px 8px 0;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .warning {
+            background: #fff5f5;
+            border-left: 4px solid #e53e3e;
+            padding: 15px 20px;
+            margin: 18px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .warning strong {
+            color: #e53e3e;
+        }
+
+        .tip {
+            background: #f0fff4;
+            border-left: 4px solid #38a169;
+            padding: 15px 20px;
+            margin: 18px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .tip strong {
+            color: #38a169;
+        }
+
+        .checklist {
+            background: #fffff0;
+            border: 1px solid #ecc94b;
+            border-radius: 8px;
+            padding: 20px 25px;
+            margin: 18px 0;
+        }
+
+        .checklist h4 {
+            color: #975a16;
+            margin-bottom: 10px;
+        }
+
+        .checklist ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .checklist ul li {
+            padding: 5px 0;
+            padding-left: 28px;
+            position: relative;
+        }
+
+        .checklist ul li::before {
+            content: "\2610";
+            position: absolute;
+            left: 0;
+            font-size: 1.2em;
+        }
+
+        ul, ol {
+            margin-left: 20px;
+            margin-bottom: 12px;
+        }
+
+        li {
+            margin-bottom: 6px;
+        }
+
+        .timeline-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        .timeline-table th {
+            background: #2b6cb0;
+            color: white;
+            padding: 12px 15px;
+            text-align: left;
+        }
+
+        .timeline-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: top;
+        }
+
+        .timeline-table tr:nth-child(even) {
+            background: #f7fafc;
+        }
+
+        .code-example {
+            background: #1a202c;
+            color: #a0aec0;
+            padding: 18px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            margin: 15px 0;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+
+        .code-example .comment {
+            color: #68d391;
+        }
+
+        .code-example .keyword {
+            color: #63b3ed;
+        }
+
+        .code-example .string {
+            color: #fc8181;
+        }
+
+        .code-segment-placeholder {
+            border: 2px dashed #cbd5e0;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            color: #a0aec0;
+            margin: 15px 0;
+            font-style: italic;
+        }
+
+        .brainstorm-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        .brainstorm-table th {
+            background: #4c51bf;
+            color: white;
+            padding: 10px 15px;
+            text-align: left;
+        }
+
+        .brainstorm-table td {
+            padding: 12px 15px;
+            border: 1px solid #e2e8f0;
+            vertical-align: top;
+        }
+
+        .section-number {
+            display: inline-block;
+            background: #4c51bf;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 32px;
+            font-weight: bold;
+            margin-right: 8px;
+            font-size: 0.9em;
+        }
+
+        .requirement-badge {
+            display: inline-block;
+            background: #2b6cb0;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            margin-right: 5px;
+            font-weight: 600;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .nav ul {
+                columns: 1;
+            }
+            .two-col {
+                grid-template-columns: 1fr;
+            }
+            header h1 {
+                font-size: 1.6em;
+            }
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #a0aec0;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <header>
+            <h1>Create PT Survival Guide</h1>
+            <p>AP Computer Science Principles &mdash; Performance Task Reference</p>
+        </header>
+
+        <nav class="nav">
+            <h2>Table of Contents</h2>
+            <ul>
+                <li><a href="#requirements">1. What is Required of My Program?</a></li>
+                <li><a href="#choosing">2. Choosing a Project Idea</a></li>
+                <li><a href="#brainstorm">3. Brainstorm Project Ideas</a></li>
+                <li><a href="#timeline">4. Completion Timeline</a></li>
+                <li><a href="#program-code">5. Program Code Guidelines</a></li>
+                <li><a href="#video">6. Video Guidelines</a></li>
+                <li><a href="#ppr">7. Personalized Project Reference</a></li>
+            </ul>
+        </nav>
+
+        <!-- SECTION 1: Requirements -->
+        <section id="requirements">
+            <h2><span class="section-number">1</span> What is Required of My Program?</h2>
+            <p>You have a lot of freedom to design any project you like for the Create Task. The task directions include only a few requirements for what you include as your program. This page summarizes those requirements, highlights the "takeaways", and explains what they might look like in App Lab.</p>
+
+            <h3><span class="requirement-badge">Requirement</span> Input / Output</h3>
+            <p>The video of your program requires you to demonstrate input and output in your program. In App Lab the most straightforward way to do this is to build an app with a user interface. Buttons, dropdowns, or essentially anything that requires you to use an event handler (the <code>onEvent</code> block) is user input. Any time your program plays a sound or shows text or images on the screen that is output.</p>
+            <div class="takeaway">Takeaway 1: Make sure your program has a user interface with both input and output.</div>
+
+            <h3><span class="requirement-badge">Requirement</span> List</h3>
+            <p>You'll need to create a list somewhere in your program, and later you'll want to access the information stored in that list. This list could be a hard-coded list, filled in by user input, or be information you pull from the data library using the <code>getColumn</code> block.</p>
+            <div class="takeaway">Takeaway 2: Make sure your program creates and uses a list of information.</div>
+
+            <h3><span class="requirement-badge">Requirement</span> Function</h3>
+            <p>Your function needs to include "at least one procedure that uses one or more parameters to accomplish the program's intended purpose, and that implements an algorithm that includes sequencing, selection, and iteration."</p>
+            <ul>
+                <li><strong>Sequencing</strong> &mdash; multiple lines of code that run in order</li>
+                <li><strong>Selection</strong> &mdash; a conditional (if-statement) that selects between two or more portions of your program to run</li>
+                <li><strong>Iteration</strong> &mdash; repeating some behavior, as in a loop</li>
+            </ul>
+            <div class="takeaway">Takeaway 3: Make sure your program includes a function that has a parameter, an if-statement, and a loop.</div>
+
+            <h3><span class="requirement-badge">Requirement</span> Acknowledgments</h3>
+            <p>The task directions ask that you "Include comments or acknowledgments for any part of the submitted program code that has been written by someone other than you and/or your collaborative partner(s)." You also need to cite any images or sounds that aren't built into App Lab and that you didn't create.</p>
+            <div class="takeaway">Takeaway 4: Use comments to cite any code, images, sounds, etc. that you or your partner did not create yourselves during the task.</div>
+        </section>
+
+        <!-- SECTION 2: Choosing a Project Idea -->
+        <section id="choosing">
+            <h2><span class="section-number">2</span> Choosing a Project Idea</h2>
+            <p>You should now understand how the Create PT works and are ready to start brainstorming projects. Keep in mind that in those 9 hours you must also make your video and personalized project reference. Budget at least 1 hour for those, so plan a project whose programming can be completed in 7&ndash;8 hours.</p>
+
+            <h3>Your project should be:</h3>
+            <div class="two-col">
+                <div class="tip">
+                    <strong>Personally Relevant:</strong> Pick projects you are actually interested in building.
+                </div>
+                <div class="tip">
+                    <strong>Clear Purpose:</strong> Aim for a simple program whose purpose can be stated in one sentence.<br><br>
+                    <em>"The purpose of my program is ______."</em><br>
+                    <em>"My program lets a user ______."</em>
+                </div>
+                <div class="tip">
+                    <strong>Narrowed Down:</strong> Repeat the "Narrow it Down" process with your own ideas. You should be able to have a first draft of your algorithm within two hours of starting.
+                </div>
+                <div class="tip">
+                    <strong>No New Programming Skills:</strong> Make sure you already have the programming skills necessary to complete the project. Avoid taking on new programming environments or concepts.
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: Brainstorm -->
+        <section id="brainstorm">
+            <h2><span class="section-number">3</span> Brainstorm Project Ideas</h2>
+            <p>Brainstorm one or two project ideas for the Create PT. Afterwards you'll share ideas with a classmate for feedback. (10 mins)</p>
+
+            <table class="brainstorm-table">
+                <thead>
+                    <tr>
+                        <th style="width:50%">Project Idea</th>
+                        <th style="width:50%">Classmate Feedback</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <strong>Purpose:</strong><br><br>
+                            <strong>Ways to Narrow it Down:</strong><br><br>
+                            <strong>List Opportunities:</strong><br><br>
+                            <strong>Function Opportunities:</strong><br><br>
+                            <strong>Do I already have the skills to make this project?</strong>
+                        </td>
+                        <td>
+                            <em>Use the checklist above to give feedback on the idea.</em>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <strong>Purpose:</strong><br><br>
+                            <strong>Ways to Narrow it Down:</strong><br><br>
+                            <strong>List Opportunities:</strong><br><br>
+                            <strong>Function Opportunities:</strong><br><br>
+                            <strong>Do I already have the skills to make this project?</strong>
+                        </td>
+                        <td>
+                            <em>Use the checklist above to give feedback on the idea.</em>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- SECTION 4: Timeline -->
+        <section id="timeline">
+            <h2><span class="section-number">4</span> Create PT Completion Timeline</h2>
+            <p>Before you start, think about how you will allocate your 9 hours. Below is a sample timeline to plan your work.</p>
+
+            <table class="timeline-table">
+                <thead>
+                    <tr>
+                        <th style="width:15%">Days</th>
+                        <th style="width:50%">Suggested Activity</th>
+                        <th style="width:35%">Your Plan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>1 &ndash; 2</strong></td>
+                        <td>Begin building your program. Carefully monitor whether you will finish enough of your project in time.<br><br><strong>Goal:</strong> Be confident that you'll be able to meet the requirements for your list and your function.</td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td><strong>3 &ndash; 4</strong></td>
+                        <td>Keep working. Check in after hour 4 on whether you are on track. You should ideally know:<br>
+                            <ul>
+                                <li>The list you will include in your personalized project reference</li>
+                                <li>The function you will include in your personalized project reference</li>
+                            </ul>
+                        </td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td><strong>5 &ndash; 6</strong></td>
+                        <td>Finalize all programming. After this point, avoid adding new features and focus on debugging and cleaning up your existing code.</td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td><strong>7</strong></td>
+                        <td>Record a video of your program running. Complete your personalized project reference. Submit all 3 parts to CB:
+                            <ol>
+                                <li>Program Code (w/ comments)</li>
+                                <li>Video</li>
+                                <li>Personalized Project Reference (no comments)</li>
+                            </ol>
+                        </td>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="tip">
+                <strong>Note:</strong> The timeline above is just a guideline. You may complete the performance task on a different schedule. Make sure to leave enough time to complete your video and personalized project reference.
+            </div>
+        </section>
+
+        <!-- SECTION 5: Program Code -->
+        <section id="program-code">
+            <h2><span class="section-number">5</span> Program Code Guidelines</h2>
+            <p>In your program, you must include student-developed program code that contains the following:</p>
+
+            <ul>
+                <li><strong>Input</strong> from one of the following: the user (including user actions that trigger events), a device, an online data stream, or a file</li>
+                <li><strong>At least one list</strong> (or other collection type) to represent a collection of data that is stored and used to manage program complexity and help fulfill the program's purpose</li>
+                <li><strong>At least one procedure</strong> that contributes to the program's intended purpose, with:
+                    <ul>
+                        <li>A defined procedure name</li>
+                        <li>A return type (if necessary)</li>
+                        <li>One or more parameters</li>
+                    </ul>
+                </li>
+                <li><strong>An algorithm</strong> that includes sequencing, selection, and iteration in the body of the selected procedure</li>
+                <li><strong>Calls</strong> to your student-developed procedure</li>
+                <li><strong>Output</strong> (tactile, audible, visual, or textual) based on input and program functionality</li>
+            </ul>
+
+            <div class="warning">
+                <strong>IMPORTANT:</strong> The data abstraction must make the program easier to develop (alternatives would be more complex) or easier to maintain (future changes to the size of the list would otherwise require significant modifications to the program code).
+            </div>
+
+            <div class="warning">
+                <strong>IMPORTANT:</strong> Built-in or existing procedures or language structures, such as event handlers or main methods, are NOT considered student-developed.
+            </div>
+
+            <h3>Avoiding Plagiarism</h3>
+            <p>If you fail to cite the source of any code that you or your partner didn't write, you will automatically get a 0 on the entire task. Use comments to cite all borrowed code.</p>
+
+            <div class="code-example"><span class="comment">// This algorithm for finding the middle value in a list taken from
+// https://stackoverflow.com/questions/38130895/find-middle-of-a-list/38131003</span>
+
+<span class="comment">// The images used in this app came from:
+// [1] bird image - http://name-of-site.com/path/to/image.jpg
+// [2] flower image - http://site.com/path/to/flower.jpg</span></div>
+
+            <div class="tip">
+                <strong>Making Your PDF:</strong> Use CodePrint to make a PDF of your program. It's designed specifically for the Create PT.
+            </div>
+
+            <div class="checklist">
+                <h4>Program Code Checklist</h4>
+                <ul>
+                    <li>Program has a user interface with both input and output</li>
+                    <li>Program creates and uses a list of information</li>
+                    <li>Program includes a function that has a parameter, an if-statement, and a loop</li>
+                    <li>All borrowed code, images, and sounds are cited with comments</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- SECTION 6: Video -->
+        <section id="video">
+            <h2><span class="section-number">6</span> Video Guidelines</h2>
+            <p>Your video must demonstrate your program running, including:</p>
+            <ul>
+                <li>Input to your program</li>
+                <li>At least one aspect of the functionality of your program</li>
+                <li>Output produced by your program</li>
+            </ul>
+
+            <h3>Your video may NOT contain:</h3>
+            <ul>
+                <li>Any distinguishing information about yourself</li>
+                <li>Voice narration (though text captions are encouraged)</li>
+            </ul>
+
+            <h3>Technical Requirements:</h3>
+            <ul>
+                <li>Format: .mp4, .wmv, .avi, .webM, or .mov</li>
+                <li>Length: must not exceed 1 minute</li>
+                <li>File size: must not exceed 30MB</li>
+            </ul>
+
+            <div class="warning">
+                <strong>No Collaboration:</strong> Collaboration is not allowed during the development of your video.
+            </div>
+
+            <div class="tip">
+                <strong>Tip &mdash; Video Runs Continuously:</strong> Your video must run continuously and show your actual code running. It can't just be a series of screenshots.
+            </div>
+
+            <div class="tip">
+                <strong>Tip &mdash; Show One Piece of Functionality:</strong> Your program does NOT need to be complete so long as you can demonstrate one piece of functionality that includes input and output.
+            </div>
+
+            <div class="checklist">
+                <h4>Video Checklist</h4>
+                <ul>
+                    <li>Video runs continuously (it cannot be a series of screenshots)</li>
+                    <li>Video is less than 60 seconds long and less than 30MB in size</li>
+                    <li>Video demonstrates input, program functionality, and output</li>
+                    <li>Video does NOT contain voice narration or identifying information</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- SECTION 7: Personalized Project Reference -->
+        <section id="ppr">
+            <h2><span class="section-number">7</span> Personalized Project Reference</h2>
+            <p>To assist in responding to the written response prompts on exam day, submit required portions of your code by capturing and pasting program code segments you developed during the administration of this task.</p>
+
+            <ul>
+                <li>Screen captures should not be blurry, and text should be at least 10-point font size</li>
+                <li>Your code segments should <strong>not include any comments</strong></li>
+            </ul>
+
+            <div class="warning">
+                <strong>IMPORTANT:</strong> These code segments will be made available to you on exam day only if this component is submitted as final in the AP Digital Portfolio by the deadline.
+            </div>
+
+            <div class="tip">
+                <strong>Rearrange Comments:</strong> Move any comments that you included inside of your function and/or with the code segments involving your list so that they will not be included in the screenshots.
+            </div>
+
+            <!-- Procedure Section -->
+            <h3>Procedure Code Segments</h3>
+            <p>Capture and paste <strong>two</strong> program code segments that contain a student-developed procedure that implements an algorithm used in your program and a call to that procedure.</p>
+
+            <div class="warning">
+                <strong>IMPORTANT:</strong> Built-in or existing procedures and language structures, such as event handlers and main methods, are NOT considered student-developed.
+            </div>
+
+            <p><strong>Code Segment 1:</strong> A student-developed procedure that:</p>
+            <ul>
+                <li>Defines the procedure's name and return type (if necessary)</li>
+                <li>Contains and uses one or more parameters that have an effect on the functionality of the procedure</li>
+                <li>Implements an algorithm that includes sequencing, selection, and iteration</li>
+            </ul>
+
+            <div class="tip">
+                <strong>Pick the Function You Are Most Comfortable Explaining:</strong> If you have multiple functions that meet the requirements, include the one you can best explain in your own words. Show just one function definition &mdash; nothing more.
+            </div>
+
+            <div class="code-segment-placeholder">(Your Procedure Definition Code Segment Goes Here)</div>
+
+            <p><strong>Code Segment 2:</strong> Where your student-developed procedure is being called in your program.</p>
+
+            <div class="tip">
+                <strong>Show Just One Function Call:</strong> Make sure the screenshot shows just the code for a single function call, nothing more.
+            </div>
+
+            <div class="code-segment-placeholder">(Your Procedure Call Code Segment Goes Here)</div>
+
+            <!-- List Section -->
+            <h3>List Code Segments</h3>
+            <p>Capture and paste <strong>two</strong> program code segments that contain a list (or other collection type) being used to manage complexity in your program.</p>
+
+            <div class="warning">
+                <strong>Same List Initialized and Processed:</strong> Be very careful that you only include two code segments and that they are both referring to the same list. Even if the processed data is moved to a new list.
+            </div>
+
+            <p><strong>Code Segment 1:</strong> Show how data have been stored in the list.</p>
+
+            <div class="code-segment-placeholder">(Your List Storage Code Segment Goes Here)</div>
+
+            <p><strong>Code Segment 2:</strong> Show the data in the same list being used, such as creating new data from the existing data or accessing multiple elements in the list, as part of fulfilling the program's purpose.</p>
+
+            <div class="code-segment-placeholder">(Your List Usage Code Segment Goes Here)</div>
+        </section>
+
+        <footer>
+            <p>Create PT Survival Guide &mdash; AP Computer Science Principles</p>
+        </footer>
+    </div>
+</body>
+</html>
